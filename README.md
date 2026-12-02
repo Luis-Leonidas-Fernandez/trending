@@ -10,6 +10,8 @@ El objetivo original del proyecto fue estructurar un flujo modular en cascada di
 
 Toda la documentación técnica profunda, decisiones de diseño, especificaciones de fase y guías operativas se encuentran centralizadas en el directorio [`docs/`](docs/README.md):
 
+* **[Manual de Usuario](docs/manual-usuario.md):** Guía práctica para operar el Dashboard Web, la conexión IA, la publicación simulada, la auditoría de calidad y el historial con reutilización de temas.
+* **[Manual Técnico](docs/manual-tecnico.md):** Documento maestro consolidado de arquitectura, modelo de datos, contratos, API, configuración, CLI y mantenimiento.
 * **[Centro de Documentación (docs/README.md)](docs/README.md):** Mapa general de navegación y matriz de trazabilidad.
 * **[Registro de Decisiones Arquitectónicas (docs/adr/)](docs/adr/README.md):** 16 registros formales en formato MADR que explican el *por qué* de las decisiones de diseño adoptadas.
 * **[Visión General de Arquitectura](docs/architecture/overview.md)** y **[Componentes](docs/architecture/components.md):** Principios rectores, capas y responsabilidades.

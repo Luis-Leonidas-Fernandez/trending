@@ -4,6 +4,9 @@ Bienvenido al centro de documentación técnica y arquitectónica del **Sistema 
 
 Este repositorio documenta un sistema integral y modular desarrollado con **Python 3.14.5 + FastAPI + SQLAlchemy + SQLite**, diseñado originalmente para coordinar el trabajo desacoplado de hasta 7 participantes mediante contratos tipados y outputs JSON versionados.
 
+* **[Manual de Usuario](manual-usuario.md):** Guía operativa de la interfaz web (`index.html` y `history.html`) para usuarios finales.
+* **[Manual Técnico](manual-tecnico.md):** Documento maestro consolidado de arquitectura, modelo de datos, contratos, API, configuración y mantenimiento.
+
 ---
 
 ## 🗺️ Mapa de la Documentación
@@ -11,6 +14,8 @@ Este repositorio documenta un sistema integral y modular desarrollado con **Pyth
 ```text
 docs/
 ├── README.md                          <-- (Este índice general)
+├── manual-usuario.md                  <-- Manual de Usuario (operación del Dashboard e Historial)
+├── manual-tecnico.md                  <-- Manual Técnico consolidado (arquitectura, API y operación)
 ├── DOCUMENTATION_AUDIT.md             <-- Informe de auditoría, trazabilidad y estado
 ├── architecture/                      <-- Arquitectura del sistema y modelo de datos
 │   ├── overview.md                    <-- Principios de diseño, stack y visión global
