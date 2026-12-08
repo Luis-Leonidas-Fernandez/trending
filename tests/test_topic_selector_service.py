@@ -1,4 +1,5 @@
 import json
+import re
 from copy import deepcopy
 from pathlib import Path
 from uuid import uuid4
@@ -122,7 +123,7 @@ def test_process_duplicates_output_success_matches_schema_filename_and_counts(tm
         }
     ]
     assert output.data["source"]["run_id"] == payload["run_id"]
-    assert output_path.name == f"topic_selector_v1_{str(output.run_id)[:8]}.json"
+    assert re.fullmatch(r"topic_selector_v1_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_" + str(output.run_id)[:8] + r"\.json", output_path.name)
 
 
 def test_process_duplicates_output_draft_input_produces_draft_and_propagates_errors(tmp_path):

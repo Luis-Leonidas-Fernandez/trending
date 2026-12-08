@@ -14,6 +14,7 @@ Referencias arquitectónicas:
 from __future__ import annotations
 
 import json
+from copy import deepcopy
 import re
 import uuid
 from datetime import datetime, timezone
@@ -23,6 +24,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from python_backend.repositories import topic_repository
+from python_backend.services.pipeline.output_naming import output_stem
 from python_backend.schemas.output_schema import SCHEMA_VERSION, ParticipantOutput
 from python_backend.services.trends.trends_service import normalize_title
 
@@ -71,7 +73,7 @@ def process_trends_output(
     source_path = Path(input_path)
     run_id = uuid.uuid4()
     destination_dir = Path(output_dir) if output_dir is not None else DEFAULT_OUTPUT_DIR
-    output_path = destination_dir / f"{STAGE}_v1_{str(run_id)[:8]}.json"
+    output_path = destination_dir / f"{output_stem(STAGE, run_id)}.json"
 
     try:
         source_output = _load_phase_2_output(source_path)
@@ -231,6 +233,7 @@ def _topic_from_existing(
         "score": float(existing_topic.get("score", input_topic.get("score", 0)) or 0),
         "used": existing_topic.get("used", 0),
         "reused_existing": True,
+        **_topic_context(input_topic),
     }
 
 
@@ -244,7 +247,13 @@ def _topic_for_persistence(topic: dict[str, Any], title: str, normalized: str) -
         "used": 0,
         "category": _clean_optional_text(topic.get("category")) or "general",
         "date": _clean_optional_text(topic.get("date")),
+        **_topic_context(topic),
     }
+
+
+def _topic_context(topic: dict[str, Any]) -> dict[str, Any]:
+    """Conserva contexto opcional en JSON, sin modificar el esquema SQLite."""
+    return deepcopy({key: topic[key] for key in ("related_news", "country", "date") if topic.get(key) is not None})
 
 
 def _persist_topics(topics: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -272,6 +281,7 @@ def _persist_topics(topics: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "source": saved.get("source", topic.get("source")),
                 "score": float(saved.get("score", topic.get("score", 0))),
                 "used": saved.get("used", topic.get("used", 0)),
+                **_topic_context(topic),
             }
         )
     return saved_items

@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 from uuid import uuid4
 
@@ -103,7 +104,7 @@ def test_process_topic_selector_output_with_spartan_success_is_success(tmp_path)
     assert output.data["used_fallback"] is False
     assert output.data["caption"] == "Caption real generada por provider"
     assert output.data["hashtags"] == ["#Tendencia", "#Argentina"]
-    assert output_path.name == f"ai_v1_{str(output.run_id)[:8]}.json"
+    assert re.fullmatch(r"ai_v1_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_" + str(output.run_id)[:8] + r"\.json", output_path.name)
 
 
 def test_process_topic_selector_output_spartan_error_uses_fallback_and_keeps_error(tmp_path):
@@ -202,7 +203,7 @@ def test_spartan_client_posts_to_chat_completions(monkeypatch):
             request=httpx.Request("POST", "http://provider/v1/chat/completions"),
         )
 
-    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(httpx.Client, "post", lambda self, url, **kwargs: fake_post(url, **kwargs))
     client = ai_service.SpartanAIClient(base_url="http://provider", model="gpt-test", app_client_api_key="secret")
 
     result = client.generate(SELECTED_TOPIC)
@@ -237,7 +238,7 @@ def test_spartan_image_client_posts_to_images_generations(monkeypatch):
             request=httpx.Request("POST", "http://provider/v1/images/generations"),
         )
 
-    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(httpx.Client, "post", lambda self, url, **kwargs: fake_post(url, **kwargs))
     client = ai_service.SpartanImageClient(
         base_url="http://provider",
         model="gpt-image-test",
@@ -259,7 +260,19 @@ def test_spartan_image_client_posts_to_images_generations(monkeypatch):
     assert result["revised_prompt"] == "prompt revisado"
 
 
-def test_process_topic_selector_output_writes_image_asset_when_image_client_succeeds(tmp_path):
+def test_process_topic_selector_output_writes_image_asset_when_image_client_succeeds(tmp_path, monkeypatch):
+    from datetime import datetime, timezone
+    from python_backend.services.pipeline import output_naming
+
+    calls = []
+
+    class AdvancingClock:
+        @staticmethod
+        def now(tz):
+            calls.append(tz)
+            return datetime(2026, 12, 9, 2, 59, len(calls), tzinfo=timezone.utc).astimezone(tz)
+
+    monkeypatch.setattr(output_naming, "datetime", AdvancingClock)
     input_path = write_phase_4_output(tmp_path, make_phase_4_payload())
     config = ai_service.AIConfig(dry_run=False, spartan_model="gpt-test", image_enabled=True)
 
@@ -279,6 +292,9 @@ def test_process_topic_selector_output_writes_image_asset_when_image_client_succ
     assert payload["data"]["image_used_fallback"] is False
     assert image_file.exists()
     assert image_file.read_bytes() == b"image-bytes"
+    assert image_file.stem == output_path.stem
+    assert "2026-12-08_23-59-01" in output_path.name
+    assert len(calls) == 1
 
 
 def test_process_topic_selector_output_image_error_marks_draft(tmp_path):

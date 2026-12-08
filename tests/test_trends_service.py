@@ -1,3 +1,4 @@
+import re
 import httpx
 import pytest
 
@@ -53,6 +54,7 @@ def test_valid_rss_returns_normalized_unique_items(monkeypatch):
             "category": "Economía",
             "date": "2026-07-27",
             "score": 20000,
+            "country": "AR",
         },
         {
             "title": "Selección Argentina",
@@ -61,6 +63,7 @@ def test_valid_rss_returns_normalized_unique_items(monkeypatch):
             "category": "general",
             "date": "2026-07-27",
             "score": 2000,
+            "country": "AR",
         },
     ]
 
@@ -152,7 +155,7 @@ def test_save_trends_output_success_matches_schema_and_filename(monkeypatch, tmp
     assert output.errors == []
     assert output.data["country"] == "AR"
     assert output.data["used_fallback"] is False
-    assert output_path.name == f"trends_v1_{str(output.run_id)[:8]}.json"
+    assert re.fullmatch(r"trends_v1_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_" + str(output.run_id)[:8] + r"\.json", output_path.name)
 
 
 def test_save_trends_output_fallback_is_draft_with_error(monkeypatch, tmp_path):

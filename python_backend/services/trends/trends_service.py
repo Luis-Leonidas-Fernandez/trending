@@ -12,6 +12,7 @@ Referencias arquitectónicas:
 from __future__ import annotations
 
 import json
+import html
 import re
 import unicodedata
 import uuid
@@ -21,9 +22,11 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
+from python_backend.services.pipeline.output_naming import output_stem
 from python_backend.schemas.output_schema import SCHEMA_VERSION
 
 GOOGLE_TRENDS_RSS_URL = "https://trends.google.com/trending/rss"
@@ -82,7 +85,7 @@ def collect_trending_topics(country: str = DEFAULT_COUNTRY, limit: int = DEFAULT
 
     try:
         rss_text = _fetch_google_trends_rss(normalized_country)
-        items = _parse_google_trends_rss(rss_text, normalized_limit)
+        items = _parse_google_trends_rss(rss_text, normalized_limit, normalized_country)
         if not items:
             raise TrendsServiceError("Google Trends devolvió una lista vacía")
         return TrendsResult(
@@ -128,7 +131,7 @@ def save_trends_output(
 
     destination_dir = Path(output_dir)
     destination_dir.mkdir(parents=True, exist_ok=True)
-    output_path = destination_dir / f"{STAGE}_v1_{str(run_id)[:8]}.json"
+    output_path = destination_dir / f"{output_stem(STAGE, run_id)}.json"
     output_path.write_text(
         json.dumps(payload, ensure_ascii=False, indent=2),
         encoding="utf-8",
@@ -148,7 +151,7 @@ def _fetch_google_trends_rss(country: str) -> str:
     return response.text
 
 
-def _parse_google_trends_rss(rss_text: str, limit: int) -> list[dict[str, Any]]:
+def _parse_google_trends_rss(rss_text: str, limit: int, country: str | None = None) -> list[dict[str, Any]]:
     """Parsea el XML del RSS extrayendo títulos normalizados y scores de tráfico."""
     root = ET.fromstring(rss_text)
     items: list[dict[str, Any]] = []
@@ -173,6 +176,8 @@ def _parse_google_trends_rss(rss_text: str, limit: int) -> list[dict[str, Any]]:
                 "category": _clean_text(_find_child_text(raw_item, "category")) or "general",
                 "date": _extract_date(raw_item),
                 "score": score,
+                **({"country": country} if country else {}),
+                **_extract_related_news(raw_item),
             }
         )
 
@@ -180,6 +185,44 @@ def _parse_google_trends_rss(rss_text: str, limit: int) -> list[dict[str, Any]]:
             break
 
     return items
+
+
+def normalize_related_news(value: Any) -> list[dict[str, str]]:
+    """Acota datos externos del feed sin consultar las URLs de noticias."""
+    if not isinstance(value, list):
+        return []
+    news = []
+    seen_urls = set()
+    for item in value[:20]:
+        if not isinstance(item, dict):
+            continue
+        cleaned = {
+            key: _clean_text(re.sub(r"<[^>]*>", " ", html.unescape(str(item.get(key) or ""))))[:limit]
+            for key, limit in (("title", 300), ("source", 120), ("snippet", 600))
+        }
+        url = str(item.get("url") or "").strip()
+        try:
+            parsed = urlsplit(url)
+            valid_url = parsed.scheme in {"http", "https"} and parsed.hostname and not parsed.username
+        except ValueError:
+            valid_url = False
+        if not cleaned["title"] or not valid_url or len(url) > 2048 or url in seen_urls:
+            continue
+        seen_urls.add(url)
+        news.append({**cleaned, "url": url})
+        if len(news) == 3:
+            break
+    return news
+
+
+def _extract_related_news(item: ET.Element) -> dict[str, Any]:
+    """Extrae solamente las noticias incluidas por Google en este tema."""
+    raw_news = [
+        {key: _find_child_text(child, f"news_item_{key}") for key in ("title", "url", "source", "snippet")}
+        for child in item if _local_name(child.tag) == "news_item"
+    ]
+    news = normalize_related_news(raw_news)
+    return {"related_news": news} if news else {}
 
 
 def normalize_title(title: str) -> str:

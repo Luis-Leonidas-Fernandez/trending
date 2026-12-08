@@ -22,6 +22,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from python_backend.services.pipeline.output_naming import output_stem
 from python_backend.schemas.output_schema import SCHEMA_VERSION, ParticipantOutput
 
 PARTICIPANT = "participante-4"
@@ -63,7 +64,7 @@ def process_duplicates_output(
     source_path = Path(input_path)
     run_id = uuid.uuid4()
     destination_dir = Path(output_dir) if output_dir is not None else DEFAULT_OUTPUT_DIR
-    output_path = destination_dir / f"{STAGE}_v1_{str(run_id)[:8]}.json"
+    output_path = destination_dir / f"{output_stem(STAGE, run_id)}.json"
 
     try:
         source_output = _load_phase_3_output(source_path)
@@ -112,7 +113,7 @@ def create_reuse_topic_output(
     selected_topic = _validate_reusable_topic(topic)
     run_id = uuid.uuid4()
     destination_dir = Path(output_dir) if output_dir is not None else DEFAULT_OUTPUT_DIR
-    output_path = destination_dir / f"{STAGE}_v1_{str(run_id)[:8]}.json"
+    output_path = destination_dir / f"{output_stem(STAGE, run_id)}.json"
     payload = {
         "schema_version": SCHEMA_VERSION,
         "run_id": str(run_id),

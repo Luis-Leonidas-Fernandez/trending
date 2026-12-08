@@ -25,7 +25,8 @@ if str(PROJECT_ROOT) not in sys.path:
 from python_backend.schemas.output_schema import ParticipantOutput  # noqa: E402
 
 FILE_NAME_PATTERN = re.compile(
-    r"^(?P<stage>[a-z_]+)_v1_(?P<uuid_short>[0-9a-fA-F]{8})\.json$"
+    r"^(?P<stage>[a-z_]+)_v1_(?:[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}_)?"
+    r"(?P<uuid_short>[0-9a-fA-F]{8})\.json$"
 )
 ALLOWED_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
 
@@ -45,14 +46,14 @@ def load_json_file(file_path: Path) -> Dict[str, Any]:
 
 
 def validate_output_filename(file_path: Path, output: ParticipantOutput) -> None:
-    """Verifica que el nombre coincida con {stage}_v1_{run_id[:8]}.json."""
+    """Accept dated output names and historical UUID-only names."""
     if file_path.suffix != ".json":
         raise OutputValidationError("El archivo debe tener extensión .json")
 
     match = FILE_NAME_PATTERN.match(file_path.name)
     if not match:
         raise OutputValidationError(
-            "El nombre debe respetar el formato {stage}_v1_{uuid-corto}.json"
+            "El nombre debe respetar el formato {stage}_v1_[YYYY-MM-DD_HH-MM-SS_]{uuid-corto}.json"
         )
 
     file_stage = match.group("stage")

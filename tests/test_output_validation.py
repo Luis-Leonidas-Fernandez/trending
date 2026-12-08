@@ -143,3 +143,11 @@ def test_ai_output_with_missing_asset_fails(tmp_path):
 
     with pytest.raises(OutputValidationError, match="no existe"):
         validate_output_file(file_path)
+
+
+@pytest.mark.parametrize("timestamp", ["", "2026-12-08_23-59-01_"])
+def test_output_filename_accepts_historical_and_dated_names(tmp_path, timestamp):
+    payload = make_payload()
+    file_name = f"trends_v1_{timestamp}{payload['run_id'][:8]}.json"
+    output = validate_output_file(write_output_file(tmp_path, payload, file_name))
+    assert str(output.run_id) == payload["run_id"]

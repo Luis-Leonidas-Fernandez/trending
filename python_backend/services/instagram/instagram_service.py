@@ -23,6 +23,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from python_backend.repositories import log_repository, post_repository, topic_repository
+from python_backend.services.pipeline.output_naming import output_stem
 from python_backend.schemas.output_schema import SCHEMA_VERSION, ParticipantOutput
 
 PARTICIPANT = "participante-6"
@@ -148,7 +149,7 @@ def process_simulated_publication(
 
     run_id = uuid.uuid4()
     destination_dir = Path(output_dir) if output_dir is not None else DEFAULT_OUTPUT_DIR
-    output_path = destination_dir / f"{STAGE}_v1_{str(run_id)[:8]}.json"
+    output_path = destination_dir / f"{output_stem(STAGE, run_id)}.json"
 
     try:
         operation = simulate_publication(post_id)
@@ -184,7 +185,7 @@ def process_ai_output(
     source_path = Path(input_path)
     run_id = uuid.uuid4()
     destination_dir = Path(output_dir) if output_dir is not None else DEFAULT_OUTPUT_DIR
-    output_path = destination_dir / f"{STAGE}_v1_{str(run_id)[:8]}.json"
+    output_path = destination_dir / f"{output_stem(STAGE, run_id)}.json"
 
     try:
         source_output = _load_phase_5_output(source_path)

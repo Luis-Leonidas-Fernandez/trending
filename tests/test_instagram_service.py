@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 from uuid import uuid4
 
@@ -85,7 +86,7 @@ def test_process_ai_output_persists_post_and_generates_success_output(monkeypatc
     assert output.data["ready_to_publish"] is False
     assert output.data["publication_skipped"] is True
     assert output.data["topic_marked_used"] is False
-    assert output_path.name == f"instagram_v1_{str(output.run_id)[:8]}.json"
+    assert re.fullmatch(r"instagram_v1_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_" + str(output.run_id)[:8] + r"\.json", output_path.name)
 
 
 def test_process_ai_output_draft_input_stays_draft_and_propagates_errors(monkeypatch, tmp_path):

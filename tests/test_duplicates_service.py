@@ -1,5 +1,6 @@
 import importlib
 import json
+import re
 from pathlib import Path
 from uuid import uuid4
 
@@ -122,7 +123,7 @@ def test_process_trends_output_persists_only_new_topics_with_mocked_repository(m
         "duplicate_in_input",
         "invalid_title",
     ]
-    assert output_path.name == f"duplicates_v1_{str(output.run_id)[:8]}.json"
+    assert re.fullmatch(r"duplicates_v1_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_" + str(output.run_id)[:8] + r"\.json", output_path.name)
     assert created == [
         {
             "title": "Selección Argentina",
